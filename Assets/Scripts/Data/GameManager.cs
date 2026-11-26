@@ -53,7 +53,7 @@ public class GameManager : MonoBehaviour
                 break;
 
             case GameState.Paused:
-                ChangeState(GameState.Playing);
+                QuitGame();
                 break;
 
             case GameState.Countdown:
@@ -66,7 +66,6 @@ public class GameManager : MonoBehaviour
     public void ChangeState(GameState newState)
     {
         CurrentState = newState;
-        OnStateChanged?.Invoke(newState);
 
         if (newState == GameState.Paused || newState == GameState.GameOver)
         {
@@ -76,6 +75,8 @@ public class GameManager : MonoBehaviour
         {
             Time.timeScale = 1f;
         }
+
+        OnStateChanged?.Invoke(newState);
     }
 
     public void StartCountdown() => ChangeState(GameState.Countdown);
@@ -85,26 +86,12 @@ public class GameManager : MonoBehaviour
     public void TriggerGameOver()
     {
         if (CurrentState == GameState.GameOver) return;
-
-        int currentScore = ScoreManager.Instance.GetCurrentScore();
-        SaveData data = SaveSystem.Load();
-
-        if (currentScore > data.highScore)
-        {
-            data.highScore = currentScore;
-            SaveSystem.Save(data);
-        }
-
         ChangeState(GameState.GameOver);
-    }
-
-    public void UpdateGameState(GameState newState)
-    {
-        CurrentState = newState;
     }
 
     public void RestartGame()
     {
+        Time.timeScale = 1f;
         SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
     }
 

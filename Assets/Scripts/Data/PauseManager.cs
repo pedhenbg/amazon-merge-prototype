@@ -16,11 +16,29 @@ public class PauseManager : MonoBehaviour
     private bool _isMusicOn;
     private bool _isSfxOn;
 
+    private void OnEnable()
+    {
+        GameManager.OnStateChanged += HandleStateChanged;
+    }
+
+    private void OnDisable()
+    {
+        GameManager.OnStateChanged -= HandleStateChanged;
+    }
+
     private void Start()
     {
         if (pausePanel != null) pausePanel.SetActive(false);
         LoadAudioSettings();
         SetupButtons();
+    }
+
+    private void HandleStateChanged(GameState state)
+    {
+        if (pausePanel != null)
+        {
+            pausePanel.SetActive(state == GameState.Paused);
+        }
     }
 
     private void SetupButtons()
@@ -48,14 +66,15 @@ public class PauseManager : MonoBehaviour
     public void TogglePause()
     {
         if (Time.unscaledTime - _lastToggleTime < toggleCooldown) return;
+        if (GameManager.Instance == null) return;
 
         _lastToggleTime = Time.unscaledTime;
 
-        if (pausePanel != null && pausePanel.activeSelf)
+        if (GameManager.Instance.CurrentState == GameState.Paused)
         {
             ResumeGame();
         }
-        else
+        else if (GameManager.Instance.CurrentState == GameState.Playing)
         {
             PauseGame();
         }
@@ -63,32 +82,31 @@ public class PauseManager : MonoBehaviour
 
     public void PauseGame()
     {
-        Time.timeScale = 0f;
-
-        if (GameManager.Instance != null)
+        if (GameManager.Instance != null && GameManager.Instance.CurrentState == GameState.Playing)
         {
-            GameManager.Instance.UpdateGameState(GameState.Paused);
+            GameManager.Instance.ChangeState(GameState.Paused);
         }
-
-        if (pausePanel != null) pausePanel.SetActive(true);
     }
 
     public void ResumeGame()
     {
-        Time.timeScale = 1f;
-
-        if (GameManager.Instance != null)
+        if (GameManager.Instance != null && GameManager.Instance.CurrentState == GameState.Paused)
         {
-            GameManager.Instance.UpdateGameState(GameState.Playing);
+            GameManager.Instance.ChangeState(GameState.Playing);
         }
-
-        if (pausePanel != null) pausePanel.SetActive(false);
     }
 
     public void RestartGame()
     {
-        Time.timeScale = 1f;
-        SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
+        if (GameManager.Instance != null)
+        {
+            GameManager.Instance.RestartGame();
+        }
+        else
+        {
+            Time.timeScale = 1f;
+            SceneManager.LoadScene(SceneManager.GetActiveScene().buildIndex);
+        }
     }
 
     public void QuitToMenu()
@@ -116,7 +134,7 @@ public class PauseManager : MonoBehaviour
 
         if (musicButtonText != null)
         {
-            musicButtonText.text = _isMusicOn ? "Music ON" : "Music OFF";
+            musicButtonText.text = LocalizationManager.Get(_isMusicOn ? "music_on" : "music_off");
         }
 
         if (AudioManager.Instance != null)
@@ -132,7 +150,7 @@ public class PauseManager : MonoBehaviour
 
         if (sfxButtonText != null)
         {
-            sfxButtonText.text = _isSfxOn ? "FX ON" : "FX OFF";
+            sfxButtonText.text = LocalizationManager.Get(_isSfxOn ? "sfx_on" : "sfx_off");
         }
 
         if (AudioManager.Instance != null)

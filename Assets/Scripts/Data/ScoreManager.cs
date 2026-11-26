@@ -40,7 +40,15 @@ public class ScoreManager : MonoBehaviour
         {
             ResetScore();
         }
-        else if (state == GameState.GameOver)
+        else if (state == GameState.Paused || state == GameState.GameOver)
+        {
+            SaveCurrentHighScore();
+        }
+    }
+
+    private void OnApplicationPause(bool pauseStatus)
+    {
+        if (pauseStatus)
         {
             SaveCurrentHighScore();
         }
@@ -95,9 +103,9 @@ public class ScoreManager : MonoBehaviour
     {
         SaveData data = SaveSystem.Load();
 
-        if (_currentScore > data.highScore)
+        if (_currentScore > data.highScore || _highScore > data.highScore)
         {
-            data.highScore = _currentScore;
+            data.highScore = Mathf.Max(_currentScore, _highScore);
             SaveSystem.Save(data);
         }
     }
